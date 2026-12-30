@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: alumnx-ai-agent
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    plan: free
+
+    # Health check — Render will restart the service if this fails
+    healthCheckPath: /health
+
+    envVars:
+      # Set these in the Render dashboard — never commit real values here.
+      - key: GEMINI_API_KEY
+        sync: false          # "sync: false" means Render will prompt for the value
+
+      - key: GEMINI_BASE_URL
+        value: https://fde-talent-hunt-geminikeys.onrender.com
+
+      - key: ALUMNX_MCP_URL
+        sync: false
+
+      - key: KB_DOC_URL
+        value: ""            # local kb.txt is used; URL is a fallback only
+
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./alumnx_agent.db
+
+      - key: SECRET_KEY
+        generateValue: true  # Render auto-generates a secure random value
+
+      - key: ENVIRONMENT
+        value: production
+
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001

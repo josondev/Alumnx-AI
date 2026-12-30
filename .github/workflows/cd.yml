@@ -1,0 +1,39 @@
+name: CD — Deploy to Render
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # allow manual trigger from GitHub UI
+
+jobs:
+  deploy:
+    name: Deploy to Render
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trigger Render deploy hook
+        # Render provides a deploy hook URL in the service dashboard.
+        # Store it as RENDER_DEPLOY_HOOK_URL in GitHub repo secrets.
+        run: |
+          curl -s --fail -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" \
+            -o /dev/null -w "HTTP %{http_code}\n"
+
+      - name: Wait for Render health check
+        # Poll /health until it returns {"status":"ok"} or timeout after 5 min.
+        env:
+          APP_URL: ${{ secrets.RENDER_APP_URL }}
+        run: |
+          echo "Waiting for $APP_URL/health..."
+          for i in $(seq 1 30); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$APP_URL/health" || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "App is up (attempt $i)."
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $STATUS — waiting 10s..."
+            sleep 10
+          done
+          echo "App did not come up in time."
+          exit 1
