@@ -11,7 +11,7 @@ Answers questions from the Alumnx Knowledge Base, analyses uploaded resumes, rec
 | | |
 |---|---|
 | **Run the app** | [`backend/README.md`](backend/README.md) |
-| **Architecture diagram** | [`docs/architecture.md`](docs/architecture.md) 
+| **Architecture diagram** | [`docs/architecture.md`](docs/architecture.md) | [`image`](architecture.png)
 | **Full technical overview** | [`docs/technical-overview.md`](docs/technical-overview.md) |
 | **Design decisions** | [`docs/design-decisions.md`](docs/design-decisions.md) |
 
