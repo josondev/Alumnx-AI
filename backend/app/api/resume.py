@@ -73,15 +73,23 @@ async def upload_resume(
         logger.warning("MCP job search failed (returning empty list): %s", e)
         jobs = []
 
-    # 5. Persist as a conversation message
+    # 5. Persist as a clean conversation message (no raw JSON in content)
+    s = resume_summary
+    clean_content = f"📄 {file.filename}"
+    if isinstance(s, dict) and not s.get("raw"):
+        if s.get("summary"):
+            clean_content += f"\n{s['summary']}"
+        if s.get("roles"):
+            clean_content += f"\nRoles: {', '.join(s['roles'])}"
+        if s.get("skills"):
+            clean_content += f"\nSkills: {', '.join(s['skills'][:8])}"
+        if s.get("experience_years"):
+            clean_content += f"\nExperience: ~{s['experience_years']} years"
+
     db.add(Message(
         conversation_id=conv.id,
         role="user",
-        content=(
-            f"[Resume uploaded: {file.filename}]\n\n"
-            f"Summary: {summary_json}\n\n"
-            f"Jobs found: {len(jobs)}"
-        ),
+        content=clean_content,
         intent=IntentEnum.resume,
         input_tokens=in_tok,
         output_tokens=out_tok,
