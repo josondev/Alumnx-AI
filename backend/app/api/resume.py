@@ -3,7 +3,7 @@ POST /api/upload-resume  — resume upload, analysis, and job matching
 """
 import json
 import logging
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
@@ -41,7 +41,10 @@ async def upload_resume(
     db: AsyncSession = Depends(get_session),
 ):
     # 1. Parse file to plain text (memory only — no disk write)
-    resume_text = await parse_resume(file)
+    try:
+        resume_text = await parse_resume(file)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # 2. Get or create conversation
     result = await db.execute(

@@ -21,10 +21,11 @@ def test_overlap_carried_forward():
     text = ("alpha beta gamma delta epsilon " * 20).strip()
     chunks = _split_text(text, chunk_size=100, overlap=20)
     for i in range(1, len(chunks)):
-        # The tail of the previous chunk should appear at the start of the next
-        prev_tail = chunks[i - 1][-20:]
-        assert prev_tail in chunks[i], (
-            f"Overlap not found.\nPrev tail: {repr(prev_tail)}\nNext chunk start: {repr(chunks[i][:40])}"
+        # Strip both sides — the splitter strips whitespace at chunk boundaries
+        prev_tail = chunks[i - 1][-20:].strip()
+        next_start = chunks[i][:40].strip()
+        assert prev_tail in next_start, (
+            f"Overlap not found.\nPrev tail: {repr(prev_tail)}\nNext chunk start: {repr(next_start)}"
         )
 
 

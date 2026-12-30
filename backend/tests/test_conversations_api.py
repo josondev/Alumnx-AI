@@ -69,7 +69,8 @@ async def test_conversation_session_id_in_response(app_client):
 @pytest.mark.asyncio
 async def test_conversation_history_persists_across_calls(app_client):
     """Same session_id on two separate chat calls should accumulate messages."""
-    sid = "sess_conv_persist"
+    import time
+    sid = f"sess_conv_persist_{int(time.time())}"  # unique per run
     await _send_chat(app_client, sid, "Message one")
     await _send_chat(app_client, sid, "Message two")
     r = await app_client.get(f"/api/conversations/{sid}")
