@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 _KB_CACHE_PATH = Path("./kb_cache.txt")
+# Local KB text file — loaded directly without an HTTP call.
+# Packed into the repo so the app works offline and on cold Render starts.
+_KB_LOCAL_PATH = Path(__file__).parent.parent.parent / "kb.txt"
 
 # FAISS index + raw chunks stored in parallel lists
 _index: Optional[faiss.IndexFlatL2] = None
@@ -124,9 +127,19 @@ def _embed_one(text: str) -> list[float]:
 # ── KB fetch ──────────────────────────────────────────────────────────────────
 
 async def _fetch_kb_text() -> str:
+    # 1. Prefer the bundled kb.txt (always available, no network needed)
+    if _KB_LOCAL_PATH.exists():
+        logger.info("Loading KB from bundled kb.txt (%s).", _KB_LOCAL_PATH)
+        return _KB_LOCAL_PATH.read_text(encoding="utf-8")
+
+    # 2. Fall back to cached download
     if _KB_CACHE_PATH.exists():
         logger.info("Using cached KB text.")
         return _KB_CACHE_PATH.read_text(encoding="utf-8")
+
+    # 3. Last resort: fetch from Google Doc URL
+    if not settings.kb_doc_url:
+        raise RuntimeError("No KB source available: kb.txt missing and KB_DOC_URL not set.")
 
     async with httpx.AsyncClient(follow_redirects=True, timeout=30) as client:
         resp = await client.get(settings.kb_doc_url)
