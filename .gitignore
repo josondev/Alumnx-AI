@@ -17,8 +17,9 @@ build/
 *.db
 *.sqlite3
 
-# Knowledge base cache (re-fetched automatically)
+# Knowledge base cache (re-fetched automatically) and the KB DOC itself
 backend/kb_cache.txt
+Alumnx-AI-Labs-Overview.pdf
 
 # OS
 .DS_Store
@@ -28,3 +29,16 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+test-results/
+playwright-report/
+backend/tests/__pycache__/
+
+# Node (Playwright)
+node_modules/
+package-lock.json
