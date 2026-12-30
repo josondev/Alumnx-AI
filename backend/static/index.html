@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alumnx AI Labs Assistant</title>
+<style>
+  /* ── Reset & base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: #111b21; color: #e9edef; height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Top nav tabs ── */
+  #nav { display: flex; background: #202c33; border-bottom: 1px solid #2a3942; }
+  .tab-btn { flex: 1; padding: 14px; background: none; border: none; color: #8696a0;
+             font-size: 14px; font-weight: 600; letter-spacing: .5px; cursor: pointer;
+             text-transform: uppercase; border-bottom: 3px solid transparent; transition: all .2s; }
+  .tab-btn.active { color: #00a884; border-bottom-color: #00a884; }
+  .tab-btn:hover:not(.active) { color: #e9edef; background: #2a3942; }
+
+  /* ── Panels ── */
+  .panel { display: none; flex: 1; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  /* ════════════════════════════════
+     CHAT PANEL
+  ════════════════════════════════ */
+  #chat-panel { flex-direction: row; }
+
+  /* Sidebar */
+  #sidebar { width: 320px; background: #111b21; border-right: 1px solid #2a3942;
+             display: flex; flex-direction: column; }
+  #sidebar-header { padding: 14px 16px; background: #202c33; display: flex;
+                    justify-content: space-between; align-items: center; }
+  #sidebar-header span { font-size: 18px; font-weight: 600; }
+  #new-chat-btn { background: #00a884; color: #fff; border: none; border-radius: 50%;
+                  width: 36px; height: 36px; font-size: 22px; cursor: pointer;
+                  display: flex; align-items: center; justify-content: center; line-height: 1; }
+  #new-chat-btn:hover { background: #02be9d; }
+  #conv-list { flex: 1; overflow-y: auto; }
+  .conv-item { padding: 14px 16px; border-bottom: 1px solid #2a3942; cursor: pointer;
+               display: flex; gap: 10px; align-items: center; transition: background .15s; }
+  .conv-item:hover, .conv-item.active { background: #2a3942; }
+  .conv-avatar { width: 42px; height: 42px; border-radius: 50%; background: #00a884;
+                 display: flex; align-items: center; justify-content: center; font-weight: 700;
+                 font-size: 18px; flex-shrink: 0; }
+  .conv-meta { flex: 1; overflow: hidden; }
+  .conv-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden;
+                text-overflow: ellipsis; }
+  .conv-preview { font-size: 12px; color: #8696a0; white-space: nowrap; overflow: hidden;
+                  text-overflow: ellipsis; margin-top: 2px; }
+
+  /* Main chat area */
+  #chat-main { flex: 1; display: flex; flex-direction: column; background: #0b141a; }
+  #chat-header { padding: 12px 16px; background: #202c33; display: flex;
+                 align-items: center; gap: 12px; border-bottom: 1px solid #2a3942; }
+  #chat-header .avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884;
+                          display: flex; align-items: center; justify-content: center;
+                          font-weight: 700; font-size: 17px; flex-shrink: 0; }
+  #chat-header .info .name { font-size: 16px; font-weight: 600; }
+  #chat-header .info .status { font-size: 12px; color: #00a884; }
+  #token-pill { margin-left: auto; background: #2a3942; border-radius: 12px;
+                padding: 4px 10px; font-size: 11px; color: #8696a0; }
+
+  /* Messages */
+  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex;
+              flex-direction: column; gap: 4px; }
+  .msg-row { display: flex; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.bot  { justify-content: flex-start; }
+  .bubble { max-width: 70%; padding: 8px 12px; border-radius: 8px; font-size: 14px;
+            line-height: 1.5; position: relative; word-break: break-word; }
+  .msg-row.user .bubble { background: #005c4b; border-top-right-radius: 2px; }
+  .msg-row.bot  .bubble { background: #202c33; border-top-left-radius: 2px; }
+  .bubble .meta { display: flex; gap: 8px; align-items: center; margin-top: 4px;
+                  justify-content: flex-end; }
+  .bubble .time  { font-size: 11px; color: #8696a0; white-space: nowrap; }
+  .bubble .ticks { font-size: 11px; color: #53bdeb; }
+  .feedback-row  { display: flex; gap: 6px; margin-top: 6px; }
+  .fb-btn { background: none; border: 1px solid #2a3942; border-radius: 50%; width: 28px;
+            height: 28px; cursor: pointer; font-size: 14px; display: flex;
+            align-items: center; justify-content: center; transition: background .15s; }
+  .fb-btn:hover { background: #2a3942; }
+  .fb-btn.selected { border-color: #00a884; background: #00a88430; }
+
+  /* Date divider */
+  .date-divider { text-align: center; margin: 8px 0; }
+  .date-divider span { background: #182229; color: #8696a0; font-size: 12px;
+                       padding: 4px 12px; border-radius: 8px; }
+
+  /* Typing indicator */
+  #typing { display: none; padding: 4px 16px; }
+  #typing span { font-size: 13px; color: #8696a0; font-style: italic; }
+  .dot-anim::after { content: ''; animation: dots 1.2s steps(3,end) infinite; }
+  @keyframes dots { 0%,20%{content:'.'} 40%{content:'..'} 60%,100%{content:'...'} }
+
+  /* Input bar */
+  #input-bar { padding: 10px 16px; background: #202c33; display: flex;
+               align-items: flex-end; gap: 10px; border-top: 1px solid #2a3942; }
+  #msg-input { flex: 1; background: #2a3942; border: none; border-radius: 10px;
+               padding: 10px 14px; color: #e9edef; font-size: 15px; resize: none;
+               max-height: 120px; outline: none; line-height: 1.4; }
+  #msg-input::placeholder { color: #8696a0; }
+  #attach-btn { background: none; border: none; color: #8696a0; cursor: pointer;
+                font-size: 20px; padding: 8px; transition: color .15s; }
+  #attach-btn:hover { color: #e9edef; }
+  #send-btn { width: 44px; height: 44px; border-radius: 50%; background: #00a884;
+              border: none; color: #fff; font-size: 20px; cursor: pointer;
+              display: flex; align-items: center; justify-content: center;
+              transition: background .15s; flex-shrink: 0; }
+  #send-btn:hover { background: #02be9d; }
+  #send-btn:disabled { background: #2a3942; color: #8696a0; cursor: not-allowed; }
+
+  /* File attachment thumbnail strip (above input bar, like WhatsApp) */
+  #file-input { display: none; }
+  #file-strip { display: none; align-items: center; gap: 10px;
+                background: #182229; border-top: 1px solid #2a3942;
+                padding: 8px 16px; }
+  #file-thumb { width: 48px; height: 48px; background: #2a3942; border-radius: 6px;
+                display: flex; align-items: center; justify-content: center;
+                font-size: 22px; flex-shrink: 0; }
+  #file-strip .file-meta { flex: 1; overflow: hidden; }
+  #file-strip .file-name-txt { font-size: 13px; color: #e9edef; white-space: nowrap;
+                                overflow: hidden; text-overflow: ellipsis; }
+  #file-strip .file-size-txt { font-size: 11px; color: #8696a0; margin-top: 2px; }
+  #file-strip .remove-btn { background: none; border: none; color: #8696a0;
+                             cursor: pointer; font-size: 18px; padding: 4px; }
+  #file-strip .remove-btn:hover { color: #ef4444; }
+
+  /* Job cards */
+  .job-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .job-card { background: #182229; border: 1px solid #2a3942; border-radius: 8px;
+              padding: 10px 12px; display: flex; justify-content: space-between;
+              align-items: center; gap: 10px; }
+  .job-card .job-info .job-title { font-size: 14px; font-weight: 600; color: #e9edef; }
+  .job-card .job-info .job-company { font-size: 12px; color: #8696a0; margin-top: 2px; }
+  .job-card .job-info .job-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag { background: #2a3942; border-radius: 4px; padding: 2px 7px; font-size: 11px;
+         color: #8696a0; }
+  .view-job-btn { background: #00a884; color: #fff; border: none; border-radius: 6px;
+                  padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+                  white-space: nowrap; text-decoration: none; }
+  .view-job-btn:hover { background: #02be9d; }
+
+  /* Token breakdown tooltip */
+  .token-detail { font-size: 11px; color: #8696a0; margin-top: 4px;
+                  border-top: 1px solid #2a3942; padding-top: 4px; }
+
+  /* ════════════════════════════════
+     DASHBOARD PANEL
+  ════════════════════════════════ */
+  #dash-panel { flex-direction: column; overflow-y: auto; padding: 24px;
+                background: #0b141a; gap: 20px; }
+
+  .dash-header { font-size: 22px; font-weight: 700; color: #e9edef; }
+  .dash-sub { font-size: 13px; color: #8696a0; margin-top: 4px; }
+  #refresh-dash { background: #00a884; color: #fff; border: none; border-radius: 8px;
+                  padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+                  margin-left: auto; }
+  #refresh-dash:hover { background: #02be9d; }
+  .dash-top { display: flex; justify-content: space-between; align-items: flex-start; }
+
+  /* Summary cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .kpi-card { background: #202c33; border-radius: 12px; padding: 18px; }
+  .kpi-icon { font-size: 22px; margin-bottom: 8px; }
+  .kpi-val  { font-size: 28px; font-weight: 700; color: #e9edef; }
+  .kpi-lbl  { font-size: 12px; color: #8696a0; margin-top: 4px; }
+  .kpi-trend { font-size: 12px; color: #00a884; margin-top: 2px; }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .charts-row { grid-template-columns: 1fr; }
+                               #sidebar { display: none; } }
+  .chart-card { background: #202c33; border-radius: 12px; padding: 18px; }
+  .chart-title { font-size: 14px; font-weight: 600; color: #e9edef; margin-bottom: 14px; }
+
+  /* Bar chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar-label { font-size: 12px; color: #8696a0; width: 120px; flex-shrink: 0; }
+  .bar-track { flex: 1; background: #2a3942; border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill   { height: 100%; border-radius: 4px; background: #00a884; transition: width .6s ease; }
+  .bar-pct    { font-size: 12px; color: #e9edef; width: 36px; text-align: right; }
+
+  /* Donut chart (CSS only) */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut { position: relative; width: 100px; height: 100px; border-radius: 50%;
+           background: conic-gradient(var(--d-happy,#00a884) 0 var(--happy,0%),
+                                       var(--d-neutral,#f59e0b) var(--happy,0%) var(--hn,0%),
+                                       var(--d-sad,#ef4444) var(--hn,0%) 100%); flex-shrink: 0; }
+  .donut::after { content: ''; position: absolute; inset: 20px; border-radius: 50%;
+                  background: #202c33; }
+  .donut-label { position: absolute; inset: 0; display: flex; align-items: center;
+                 justify-content: center; font-size: 13px; font-weight: 700;
+                 color: #e9edef; z-index: 1; }
+  .donut-legend { display: flex; flex-direction: column; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8696a0; }
+  .legend-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Feedback source */
+  .src-row { display: flex; gap: 10px; }
+  .src-pill { flex: 1; border-radius: 8px; padding: 12px; display: flex;
+              flex-direction: column; align-items: center; gap: 4px; }
+  .src-pill.human { background: #0d2d24; border: 1px solid #00a884; }
+  .src-pill.ai    { background: #1a1f2e; border: 1px solid #3b82f6; }
+  .src-pill .sp-pct { font-size: 24px; font-weight: 700; }
+  .src-pill.human .sp-pct { color: #00a884; }
+  .src-pill.ai    .sp-pct { color: #3b82f6; }
+  .src-pill .sp-lbl { font-size: 11px; color: #8696a0; }
+
+  /* Recent table */
+  .recent-card { background: #202c33; border-radius: 12px; padding: 18px; }
+  .recent-title { font-size: 14px; font-weight: 600; color: #e9edef; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #8696a0; font-weight: 500; padding: 6px 10px;
+       border-bottom: 1px solid #2a3942; }
+  td { padding: 8px 10px; border-bottom: 1px solid #182229; vertical-align: top; }
+  td.q-cell { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-block; border-radius: 4px; padding: 2px 8px; font-size: 11px;
+           font-weight: 600; }
+  .badge.happy     { background: #0d2d24; color: #00a884; }
+  .badge.neutral   { background: #2d2614; color: #f59e0b; }
+  .badge.not_happy { background: #2d1414; color: #ef4444; }
+  .badge.human     { background: #0d2d24; color: #00a884; }
+  .badge.ai        { background: #1a1f2e; color: #3b82f6; }
+  .badge.knowledge { background: #1e1a2e; color: #a78bfa; }
+  .badge.resume    { background: #1a2419; color: #4ade80; }
+
+  /* Spinner */
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid #2a3942;
+             border-top-color: #00a884; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ── Top nav ── -->
+<div id="nav">
+  <button class="tab-btn active" onclick="showTab('chat')">💬 Chat</button>
+  <button class="tab-btn" onclick="showTab('dash')">📊 Analytics</button>
+</div>
+
+<!-- ══════════════════════════════════
+     CHAT PANEL
+══════════════════════════════════ -->
+<div id="chat-panel" class="panel active">
+
+  <!-- Sidebar: conversation history -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <span>Alumnx AI</span>
+      <button id="new-chat-btn" title="New conversation" onclick="newConversation()">+</button>
+    </div>
+    <div id="conv-list"></div>
+  </div>
+
+  <!-- Main chat area -->
+  <div id="chat-main">
+    <div id="chat-header">
+      <div class="avatar">A</div>
+      <div class="info">
+        <div class="name">Alumnx AI Labs Assistant</div>
+        <div class="status" id="status-text">online</div>
+      </div>
+      <div id="token-pill">tokens: 0 · $0.000000</div>
+    </div>
+
+    <div id="messages"></div>
+
+    <!-- Typing indicator -->
+    <div id="typing"><span class="dot-anim">Alumnx AI is typing</span></div>
+
+    <!-- File attachment strip (shows above input, like WhatsApp) -->
+    <input type="file" id="file-input" accept=".pdf,.docx" onchange="onFileSelected(event)" />
+    <div id="file-strip">
+      <div id="file-thumb">📄</div>
+      <div class="file-meta">
+        <div class="file-name-txt" id="file-name-txt">resume.pdf</div>
+        <div class="file-size-txt" id="file-size-txt">0 KB</div>
+      </div>
+      <button class="remove-btn" onclick="clearFile()" title="Remove">✕</button>
+    </div>
+
+    <!-- Input bar -->
+    <div id="input-bar">
+      <button id="attach-btn" title="Attach resume" onclick="document.getElementById('file-input').click()">📎</button>
+      <textarea id="msg-input" rows="1" placeholder="Type a message"
+                onkeydown="onKey(event)" oninput="autoGrow(this)"></textarea>
+      <button id="send-btn" onclick="handleSend()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     DASHBOARD PANEL
+══════════════════════════════════ -->
+<div id="dash-panel" class="panel">
+  <div class="dash-top">
+    <div>
+      <div class="dash-header">Agent Analytics Dashboard</div>
+      <div class="dash-sub">User interactions · feedback · sentiment · token usage · cost</div>
+    </div>
+    <button id="refresh-dash" onclick="loadDashboard()">↻ Refresh</button>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card"><div class="kpi-icon">💬</div>
+      <div class="kpi-val" id="kpi-convs">—</div><div class="kpi-lbl">Total Conversations</div></div>
+    <div class="kpi-card"><div class="kpi-icon">❓</div>
+      <div class="kpi-val" id="kpi-queries">—</div><div class="kpi-lbl">Total Queries</div></div>
+    <div class="kpi-card"><div class="kpi-icon">🪙</div>
+      <div class="kpi-val" id="kpi-tokens">—</div><div class="kpi-lbl">Total Tokens</div></div>
+    <div class="kpi-card"><div class="kpi-icon">💲</div>
+      <div class="kpi-val" id="kpi-cost">—</div><div class="kpi-lbl">Estimated Cost</div></div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="charts-row">
+
+    <!-- Question types -->
+    <div class="chart-card">
+      <div class="chart-title">Question Types</div>
+      <div class="bar-chart" id="bar-intents"></div>
+    </div>
+
+    <!-- Sentiment donut -->
+    <div class="chart-card">
+      <div class="chart-title">Sentiment Distribution</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut" style="--happy:0%;--hn:0%">
+          <div class="donut-label" id="donut-total">0</div>
+        </div>
+        <div class="donut-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00a884"></div>
+            <span id="leg-happy">Happy 0%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>
+            <span id="leg-neutral">Neutral 0%</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>
+            <span id="leg-sad">Not happy 0%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback source -->
+    <div class="chart-card">
+      <div class="chart-title">Feedback Source</div>
+      <div class="src-row">
+        <div class="src-pill human">
+          <div class="sp-pct" id="src-human">0%</div>
+          <div class="sp-lbl">Human Provided</div>
+        </div>
+        <div class="src-pill ai">
+          <div class="sp-pct" id="src-ai">0%</div>
+          <div class="sp-lbl">AI Evaluated</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent conversations table -->
+  <div class="recent-card">
+    <div class="recent-title">Recent Conversations</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>User Question</th>
+          <th>Intent</th>
+          <th>Sentiment</th>
+          <th>Source</th>
+          <th>Tokens In/Out</th>
+          <th>Cost</th>
+        </tr>
+      </thead>
+      <tbody id="recent-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+const API = '';   // same origin — empty string = relative paths
+let sessionId = localStorage.getItem('alumnx_session') || newSessionId();
+let pendingFile = null;
+let sessionTokens = 0;
+let sessionCost = 0;
+let lastMsgId = null;  // track most recent assistant message id for feedback
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+function newSessionId() {
+  const id = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem('alumnx_session', id);
+  return id;
+}
+
+function fmt(dt) {
+  return new Date(dt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+
+function fmtDate(dt) {
+  const d = new Date(dt);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  return d.toLocaleDateString([], {month: 'short', day: 'numeric', year: 'numeric'});
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function scrollBottom() {
+  const m = document.getElementById('messages');
+  m.scrollTop = m.scrollHeight;
+}
+
+/* ═══════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════ */
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) =>
+    b.classList.toggle('active', (i === 0 ? 'chat' : 'dash') === tab));
+  document.getElementById('chat-panel').classList.toggle('active', tab === 'chat');
+  document.getElementById('dash-panel').classList.toggle('active', tab === 'dash');
+  if (tab === 'dash') loadDashboard();
+}
+
+/* ═══════════════════════════════════════════════
+   CONVERSATION MANAGEMENT
+═══════════════════════════════════════════════ */
+function newConversation() {
+  sessionId = newSessionId();
+  document.getElementById('messages').innerHTML = '';
+  sessionTokens = 0; sessionCost = 0;
+  updateTokenPill();
+  renderSidebarItem(sessionId, 'New conversation', '');
+  loadSidebar();
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch(`${API}/api/conversations/${sessionId}`);
+    const data = await r.json();
+    const msgs = data.messages || [];
+    if (!msgs.length) return;
+    const container = document.getElementById('messages');
+    container.innerHTML = '';
+    let lastDate = '';
+    msgs.forEach(m => {
+      const d = fmtDate(m.created_at);
+      if (d !== lastDate) { addDateDivider(d); lastDate = d; }
+      if (m.role === 'user') appendBubble('user', m.content, m.created_at, null, null);
+      else {
+        appendBubble('bot', m.content, m.created_at, m.id, m.sentiment);
+        lastMsgId = m.id;
+        sessionTokens += (m.input_tokens || 0) + (m.output_tokens || 0);
+        sessionCost   += (m.estimated_cost_usd || 0);
+      }
+    });
+    updateTokenPill();
+    scrollBottom();
+  } catch(e) { console.warn('History load failed', e); }
+}
+
+async function loadSidebar() {
+  // We don't have a /api/conversations list endpoint, so we store session ids locally
+  const stored = JSON.parse(localStorage.getItem('alumnx_sessions') || '[]');
+  if (!stored.includes(sessionId)) { stored.unshift(sessionId); }
+  localStorage.setItem('alumnx_sessions', JSON.stringify(stored.slice(0, 20)));
+
+  const list = document.getElementById('conv-list');
+  list.innerHTML = '';
+  stored.forEach(sid => {
+    const div = document.createElement('div');
+    div.className = 'conv-item' + (sid === sessionId ? ' active' : '');
+    div.innerHTML = `
+      <div class="conv-avatar">A</div>
+      <div class="conv-meta">
+        <div class="conv-title">${sid.slice(0,20)}…</div>
+        <div class="conv-preview">Tap to load</div>
+      </div>`;
+    div.onclick = () => { sessionId = sid; localStorage.setItem('alumnx_session', sid);
+                          loadHistory(); loadSidebar(); };
+    list.appendChild(div);
+  });
+}
+
+function renderSidebarItem(sid, title, preview) {
+  const list = document.getElementById('conv-list');
+  const existing = [...list.children].find(c => c.dataset.sid === sid);
+  if (!existing) {
+    const div = document.createElement('div');
+    div.className = 'conv-item active'; div.dataset.sid = sid;
+    div.innerHTML = `<div class="conv-avatar">A</div>
+      <div class="conv-meta">
+        <div class="conv-title">${title}</div>
+        <div class="conv-preview">${preview}</div>
+      </div>`;
+    list.prepend(div);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   MESSAGE RENDERING
+═══════════════════════════════════════════════ */
+function addDateDivider(label) {
+  const d = document.createElement('div');
+  d.className = 'date-divider';
+  d.innerHTML = `<span>${label}</span>`;
+  document.getElementById('messages').appendChild(d);
+}
+
+function appendBubble(who, content, ts, msgId, sentiment) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${who}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  // Render markdown-lite: bold, bullet lists, newlines
+  const html = markdownLite(content);
+  bubble.innerHTML = `${html}
+    <div class="meta">
+      <span class="time">${fmt(ts || new Date())}</span>
+      ${who === 'user' ? '<span class="ticks">✓✓</span>' : ''}
+    </div>`;
+
+  if (who === 'bot' && msgId) {
+    const fb = document.createElement('div');
+    fb.className = 'feedback-row';
+    fb.innerHTML = `
+      <button class="fb-btn ${sentiment==='happy'?'selected':''}" title="Happy"
+        onclick="submitFeedback(${msgId},'happy',this)">😊</button>
+      <button class="fb-btn ${sentiment==='neutral'?'selected':''}" title="Neutral"
+        onclick="submitFeedback(${msgId},'neutral',this)">😐</button>
+      <button class="fb-btn ${sentiment==='not_happy'?'selected':''}" title="Not happy"
+        onclick="submitFeedback(${msgId},'not_happy',this)">😞</button>`;
+    bubble.appendChild(fb);
+  }
+
+  row.appendChild(bubble);
+  document.getElementById('messages').appendChild(row);
+  scrollBottom();
+}
+
+function appendJobCards(jobs) {
+  if (!jobs.length) return;
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = `<strong>Matching jobs for your profile:</strong>`;
+  const cards = document.createElement('div');
+  cards.className = 'job-cards';
+  jobs.forEach(j => {
+    const card = document.createElement('div');
+    card.className = 'job-card';
+    const tags = (j.tags || []).slice(0, 4).map(t => `<span class="tag">${t}</span>`).join('');
+    card.innerHTML = `
+      <div class="job-info">
+        <div class="job-title">${j.title || 'Role'}</div>
+        <div class="job-company">${[j.company, j.location].filter(Boolean).join(' · ')}</div>
+        <div class="job-tags">${tags}</div>
+      </div>
+      ${j.link ? `<a class="view-job-btn" href="${j.link}" target="_blank">View Job ↗</a>` : ''}`;
+    cards.appendChild(card);
+  });
+  bubble.appendChild(cards);
+  row.appendChild(bubble);
+  document.getElementById('messages').appendChild(row);
+  scrollBottom();
+}
+
+function appendTokenDetail(usage) {
+  const last = document.querySelector('#messages .msg-row.bot:last-child .bubble');
+  if (!last || !usage) return;
+  const d = document.createElement('div');
+  d.className = 'token-detail';
+  const stages = Object.entries(usage.stages || {})
+    .map(([k,v]) => `${k}: ${v.in}↑ ${v.out}↓`).join(' | ');
+  d.textContent = `${usage.total_tokens} tokens · $${usage.estimated_cost_usd.toFixed(6)}${stages ? ' · ' + stages : ''}`;
+  last.appendChild(d);
+}
+
+function markdownLite(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code style="background:#182229;padding:1px 4px;border-radius:3px">$1</code>')
+    .replace(/^[\-\*] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul style="padding-left:16px;margin:4px 0">$1</ul>')
+    .replace(/\n/g, '<br>');
+}
+
+/* ═══════════════════════════════════════════════
+   TOKEN PILL
+═══════════════════════════════════════════════ */
+function updateTokenPill() {
+  document.getElementById('token-pill').textContent =
+    `tokens: ${sessionTokens.toLocaleString()} · $${sessionCost.toFixed(6)}`;
+}
+
+/* ═══════════════════════════════════════════════
+   SENDING MESSAGES
+═══════════════════════════════════════════════ */
+function onKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+}
+
+async function handleSend() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+
+  // If a file is attached, send it (with optional caption text)
+  if (pendingFile) {
+    await sendResume(text);
+    return;
+  }
+
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+
+  appendBubble('user', text, new Date(), null, null);
+  setTyping(true);
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const r = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ session_id: sessionId, message: text })
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+
+    appendBubble('bot', data.answer, new Date(), null, data.sentiment);
+    appendTokenDetail(data.token_usage);
+
+    sessionTokens += data.token_usage?.total_tokens || 0;
+    sessionCost   += data.token_usage?.estimated_cost_usd || 0;
+    updateTokenPill();
+    await loadHistory();
+  } catch(e) {
+    appendBubble('bot', '⚠️ Error: ' + e.message, new Date(), null, null);
+  } finally {
+    setTyping(false);
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   RESUME UPLOAD
+═══════════════════════════════════════════════ */
+function onFileSelected(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  pendingFile = f;
+  document.getElementById('file-name-txt').textContent = f.name;
+  document.getElementById('file-size-txt').textContent = (f.size / 1024).toFixed(1) + ' KB';
+  document.getElementById('file-strip').style.display = 'flex';
+  // Keep textarea focused so user can type a caption alongside the file
+  document.getElementById('msg-input').focus();
+  document.getElementById('msg-input').placeholder = 'Add a caption (optional)…';
+}
+
+function clearFile() {
+  pendingFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-strip').style.display = 'none';
+  document.getElementById('msg-input').placeholder = 'Type a message';
+}
+
+async function sendResume(caption) {
+  const f = pendingFile;
+  const input = document.getElementById('msg-input');
+
+  // Show file bubble + optional caption as separate user message
+  appendBubble('user', `📄 ${f.name} · ${(f.size/1024).toFixed(1)} KB`, new Date(), null, null);
+  if (caption) appendBubble('user', caption, new Date(), null, null);
+
+  clearFile();
+  input.value = ''; input.style.height = 'auto';
+  setTyping(true);
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const form = new FormData();
+    form.append('session_id', sessionId);
+    form.append('file', f);
+
+    const r = await fetch(`${API}/api/upload-resume`, { method: 'POST', body: form });
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+
+    const s = data.resume_summary || {};
+
+    // Handle both clean parsed JSON and raw fallback
+    if (s.raw) {
+      // Model returned something we couldn't parse — show it cleanly anyway
+      appendBubble('bot', `✅ Resume received! Here's what I found:\n\n${s.raw}`, new Date(), null, null);
+    } else {
+      let msg = `✅ **Resume analysed!**\n\n`;
+      if (s.summary)          msg += `${s.summary}\n\n`;
+      if (s.roles?.length)    msg += `**Roles:** ${s.roles.join(', ')}\n`;
+      if (s.experience_years) msg += `**Experience:** ~${s.experience_years} years\n`;
+      if (s.skills?.length)   msg += `**Key skills:** ${s.skills.slice(0, 8).join(', ')}`;
+      appendBubble('bot', msg, new Date(), null, null);
+    }
+
+    appendJobCards(data.jobs || []);
+    appendTokenDetail(data.token_usage);
+
+    // If user typed a caption, also send it as a follow-up chat message
+    if (caption) {
+      const cr = await fetch(`${API}/api/chat`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ session_id: sessionId, message: caption })
+      });
+      if (cr.ok) {
+        const cd = await cr.json();
+        appendBubble('bot', cd.answer, new Date(), null, cd.sentiment);
+        sessionTokens += cd.token_usage?.total_tokens || 0;
+        sessionCost   += cd.token_usage?.estimated_cost_usd || 0;
+      }
+    }
+
+    sessionTokens += data.token_usage?.total_tokens || 0;
+    sessionCost   += data.token_usage?.estimated_cost_usd || 0;
+    updateTokenPill();
+  } catch(e) {
+    appendBubble('bot', '⚠️ Resume error: ' + e.message, new Date(), null, null);
+  } finally {
+    setTyping(false);
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   FEEDBACK
+═══════════════════════════════════════════════ */
+async function submitFeedback(msgId, sentiment, btn) {
+  try {
+    const r = await fetch(`${API}/api/feedback`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ message_id: msgId, sentiment })
+    });
+    if (!r.ok) throw new Error(await r.text());
+    // Highlight selected button
+    btn.closest('.feedback-row').querySelectorAll('.fb-btn')
+       .forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  } catch(e) { console.warn('Feedback failed', e); }
+}
+
+/* ═══════════════════════════════════════════════
+   TYPING INDICATOR
+═══════════════════════════════════════════════ */
+function setTyping(on) {
+  document.getElementById('typing').style.display = on ? 'block' : 'none';
+  document.getElementById('status-text').textContent = on ? 'typing…' : 'online';
+  if (on) scrollBottom();
+}
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════ */
+async function loadDashboard() {
+  try {
+    const r = await fetch(`${API}/api/analytics`);
+    const d = await r.json();
+    const s = d.summary;
+
+    document.getElementById('kpi-convs').textContent   = s.total_conversations.toLocaleString();
+    document.getElementById('kpi-queries').textContent = s.total_queries.toLocaleString();
+    document.getElementById('kpi-tokens').textContent  = formatBig(s.total_tokens);
+    document.getElementById('kpi-cost').textContent    = '$' + (s.total_cost_usd || 0).toFixed(4);
+
+    renderIntentBars(d.intent_distribution || {});
+    renderSentimentDonut(d.sentiment_distribution || {});
+    renderFeedbackSource(d.feedback_source_distribution || {});
+    renderRecentTable(d.recent_conversations || []);
+  } catch(e) {
+    console.warn('Dashboard load failed', e);
+  }
+}
+
+function formatBig(n) {
+  if (n >= 1_000_000) return (n/1_000_000).toFixed(2) + 'M';
+  if (n >= 1_000)     return (n/1_000).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function renderIntentBars(dist) {
+  const labels = { knowledge:'Programs & Courses', resume:'Job Opportunities',
+                   greeting:'Greetings', other:'Others' };
+  const total = Object.values(dist).reduce((a,b)=>a+b, 0) || 1;
+  const container = document.getElementById('bar-intents');
+  container.innerHTML = '';
+  Object.entries(dist).forEach(([k,v]) => {
+    const pct = Math.round(v/total*100);
+    const row = document.createElement('div'); row.className = 'bar-row';
+    row.innerHTML = `<span class="bar-label">${labels[k]||k}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <span class="bar-pct">${pct}%</span>`;
+    container.appendChild(row);
+  });
+}
+
+function renderSentimentDonut(dist) {
+  const total = Object.values(dist).reduce((a,b)=>a+b,0) || 1;
+  const h = Math.round((dist.happy||0)/total*100);
+  const n = Math.round((dist.neutral||0)/total*100);
+  const hn = h + n;
+  const donut = document.getElementById('donut');
+  donut.style.setProperty('--happy', h+'%');
+  donut.style.setProperty('--hn', hn+'%');
+  document.getElementById('donut-total').textContent = total;
+  document.getElementById('leg-happy').textContent   = `Happy ${h}%`;
+  document.getElementById('leg-neutral').textContent = `Neutral ${n}%`;
+  document.getElementById('leg-sad').textContent     = `Not happy ${100-hn}%`;
+}
+
+function renderFeedbackSource(dist) {
+  const total = (dist.human||0) + (dist.ai||0) || 1;
+  document.getElementById('src-human').textContent = Math.round((dist.human||0)/total*100) + '%';
+  document.getElementById('src-ai').textContent    = Math.round((dist.ai||0)/total*100) + '%';
+}
+
+function renderRecentTable(rows) {
+  const tbody = document.getElementById('recent-tbody');
+  tbody.innerHTML = '';
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td class="q-cell" title="${r.content}">${r.content}</td>
+      <td>${r.intent ? `<span class="badge ${r.intent}">${r.intent}</span>` : '—'}</td>
+      <td>${r.sentiment ? `<span class="badge ${r.sentiment}">${r.sentiment}</span>` : '—'}</td>
+      <td>${r.feedback_source ? `<span class="badge ${r.feedback_source}">${r.feedback_source}</span>` : '—'}</td>
+      <td>${r.input_tokens} / ${r.output_tokens}</td>
+      <td>$${(r.estimated_cost_usd||0).toFixed(5)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════ */
+(async function init() {
+  await loadSidebar();
+  await loadHistory();
+  // If fresh session, show welcome message
+  if (!document.querySelector('#messages .bubble')) {
+    appendBubble('bot',
+      "👋 Hello! I'm the **Alumnx AI Labs** assistant.\n\nAsk me about our programs, cohorts, or career opportunities. You can also upload your resume (📎) and I'll find matching jobs for you!",
+      new Date(), null, null);
+  }
+})();
+</script>
+</body>
+</html>

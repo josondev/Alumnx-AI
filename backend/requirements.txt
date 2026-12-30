@@ -1,0 +1,31 @@
+# ── Web framework ────────────────────────────────────────────────────────────
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+jinja2==3.1.4
+
+# ── Settings & validation ─────────────────────────────────────────────────────
+pydantic==2.10.3
+pydantic-settings==2.6.1
+
+# ── Database ──────────────────────────────────────────────────────────────────
+sqlmodel==0.0.22
+aiosqlite==0.20.0
+
+# ── AI — NEW google-genai SDK (required for FDE Talent Hunt key base_url) ─────
+# Replaces google-generativeai. The old SDK has no base_url support.
+google-genai==1.16.0
+
+# ── Vector search (used directly, no LangChain wrapper needed) ───────────────
+faiss-cpu==1.9.0.post1
+numpy==2.2.1
+
+# ── Resume parsing ────────────────────────────────────────────────────────────
+pypdf==5.1.0
+python-docx==1.1.2
+
+# ── HTTP client (MCP calls + KB fetch) ────────────────────────────────────────
+httpx==0.28.1
+
+# ── Env vars ──────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1

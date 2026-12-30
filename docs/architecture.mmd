@@ -1,0 +1,84 @@
+flowchart TD
+    Browser["🌐 Browser\nstatic/index.html\nVanilla JS — no build step"]
+
+    subgraph FastAPI ["⚡ FastAPI Application (uvicorn)"]
+        direction TB
+        UI["GET /\nFileResponse → index.html"]
+        ChatAPI["POST /api/chat"]
+        ResumeAPI["POST /api/upload-resume"]
+        FeedbackAPI["POST /api/feedback"]
+        ConvAPI["GET /api/conversations/{id}"]
+        AnalyticsAPI["GET /api/analytics"]
+    end
+
+    subgraph Services ["🛠 Services"]
+        direction TB
+        GeminiClient["gemini_client.py\nChat · Sentiment · Resume analysis"]
+        KB["knowledge_base.py\nFAISS vector store\nRAG retrieval"]
+        MCP["jobs_mcp.py\nhttpx JSON-RPC\nStreamable HTTP + SSE"]
+        Parser["resume_parser.py\npypdf · python-docx"]
+        Tokens["token_tracker.py\nInput/output counts\nCost estimation"]
+    end
+
+    SystemPrompt["📋 System Prompt\nRole: Alumnx AI Labs assistant\nAnswer ONLY from Knowledge Base\nIf not found → redirect to alumnx.com\nNever fabricate facts or names\nTools: search_jobs_by_resume\n         search_jobs_by_keyword\n         ⛔ never post_job"]
+
+    DB[("💾 SQLite\nalumnx_agent.db\nConversation · Message")]
+
+    subgraph GeminiModel ["☁️ gemini-3.1-flash-lite"]
+        direction TB
+        GeminiChat["RAG Chat\nthinking=medium\n~600 in · ~150 out tokens"]
+        GeminiSent["Sentiment Classification\nthinking=low\n~30 in · ~2 out tokens"]
+        GeminiResume["Resume Skill Extraction\nthinking=medium\n~800 in · ~200 out tokens"]
+    end
+
+    Embed["☁️ text-embedding-004\nKB chunk indexing\nQuery embedding"]
+    AlumnxMCP["☁️ Alumnx Jobs MCP Server\napi.alumnx.com/mcp/…\nTools: search_jobs_by_resume\n        search_jobs_by_keyword"]
+    KBDoc["☁️ Alumnx Knowledge Base\nGoogle Doc (plain text export)\nFetched once at startup"]
+
+    Browser -->|"POST JSON"| ChatAPI
+    Browser -->|"POST multipart"| ResumeAPI
+    Browser -->|"POST JSON"| FeedbackAPI
+    Browser -->|"GET session history"| ConvAPI
+    Browser -->|"GET dashboard data"| AnalyticsAPI
+    Browser -->|"GET index.html"| UI
+
+    ChatAPI --> GeminiClient
+    ChatAPI --> KB
+    ChatAPI --> Tokens
+    ChatAPI --> DB
+
+    ResumeAPI --> Parser
+    ResumeAPI --> GeminiClient
+    ResumeAPI --> MCP
+    ResumeAPI --> Tokens
+    ResumeAPI --> DB
+
+    FeedbackAPI --> DB
+    ConvAPI --> DB
+    AnalyticsAPI --> DB
+
+    SystemPrompt -->|"governs all LLM calls"| GeminiClient
+
+    GeminiClient -->|"RAG answer"| GeminiChat
+    GeminiClient -->|"1-word label"| GeminiSent
+    GeminiClient -->|"structured JSON"| GeminiResume
+
+    KB -->|"embed and search"| Embed
+    KB -->|"fetch on startup"| KBDoc
+    MCP -->|"JSON-RPC POST application/json or SSE"| AlumnxMCP
+
+    classDef external fill:#1a3a5c,stroke:#3b82f6,color:#e9edef
+    classDef service fill:#1a2d1a,stroke:#00a884,color:#e9edef
+    classDef api fill:#202c33,stroke:#8696a0,color:#e9edef
+    classDef db fill:#2d2614,stroke:#f59e0b,color:#e9edef
+    classDef browser fill:#0d2d24,stroke:#00a884,color:#e9edef
+    classDef prompt fill:#2d1a2d,stroke:#a855f7,color:#e9edef
+    classDef gemini fill:#1a2d3a,stroke:#38bdf8,color:#e9edef
+
+    class AlumnxMCP,KBDoc,Embed external
+    class GeminiClient,KB,MCP,Parser,Tokens service
+    class ChatAPI,ResumeAPI,FeedbackAPI,ConvAPI,AnalyticsAPI,UI api
+    class DB db
+    class Browser browser
+    class SystemPrompt prompt
+    class GeminiChat,GeminiSent,GeminiResume gemini
