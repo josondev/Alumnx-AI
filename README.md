@@ -1,5 +1,8 @@
 # Alumnx AI Agent
 
+[![CI](https://github.com/josondev/Alumnx-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/josondev/Alumnx-AI/actions/workflows/ci.yml)
+[![Deploy](https://github.com/josondev/Alumnx-AI/actions/workflows/cd.yml/badge.svg)](https://github.com/josondev/Alumnx-AI/actions/workflows/cd.yml)
+
 AI-powered conversational agent for Alumnx AI Labs — built for the AI FDE Talent Hunt.
 
 Answers questions from the Alumnx Knowledge Base, analyses uploaded resumes, recommends matching jobs via the Alumnx Jobs MCP server, and displays an analytics dashboard. Served as a single FastAPI application with no separate frontend build step.

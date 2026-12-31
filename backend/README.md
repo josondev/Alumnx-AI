@@ -1,5 +1,8 @@
 # Alumnx AI Agent — Run Instructions
 
+[![CI](https://github.com/josondev/Alumnx-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/josondev/Alumnx-AI/actions/workflows/ci.yml)
+[![Deploy](https://github.com/josondev/Alumnx-AI/actions/workflows/cd.yml/badge.svg)](https://github.com/josondev/Alumnx-AI/actions/workflows/cd.yml)
+
 > Full technical documentation is in [`docs/`](../docs/).
 
 ---
