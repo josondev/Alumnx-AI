@@ -717,8 +717,10 @@ async function sendResume(caption) {
     appendJobCards(data.jobs || []);
     appendTokenDetail(data.token_usage);
 
-    // If user typed a caption, also send it as a follow-up chat message
-    if (caption) {
+    // Only send caption as follow-up chat if no jobs were returned.
+    // If jobs were returned, the caption was asking for jobs — already answered above.
+    const jobsReturned = (data.jobs || []).length > 0;
+    if (caption && !jobsReturned) {
       const cr = await fetch(`${API}/api/chat`, {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
