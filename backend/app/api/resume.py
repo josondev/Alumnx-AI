@@ -71,7 +71,11 @@ async def upload_resume(
     # 4. Fetch matching jobs via Alumnx MCP (non-fatal if MCP is unavailable)
     try:
         raw_jobs = await jobs_mcp.search_jobs_by_resume(resume_text)
+        logger.info("MCP returned %d jobs for resume", len(raw_jobs))
+        if raw_jobs:
+            logger.info("First job sample: %s", raw_jobs[0])
         jobs = [_to_job_result(j) for j in raw_jobs[:8]]
+        logger.info("Parsed %d job cards", len(jobs))
     except Exception as e:
         logger.warning("MCP job search failed (returning empty list): %s", e)
         jobs = []
