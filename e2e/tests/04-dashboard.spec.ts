@@ -50,7 +50,6 @@ test.describe("Analytics dashboard", () => {
     const refreshBtn = page.locator("#refresh-dash");
     await expect(refreshBtn).toBeVisible();
     await refreshBtn.click();
-    // After click, KPIs should still be visible (didn't crash)
     await expect(page.locator("#kpi-convs")).toBeVisible();
   });
 
@@ -70,7 +69,8 @@ test.describe("Analytics dashboard", () => {
     await goToDashboard(page);
 
     const rows = page.locator("#recent-tbody tr");
-    await expect(rows).toHaveCount({ gte: 1 } as any);
+    const count = await rows.count();
+    expect(count).toBeGreaterThanOrEqual(1);
   });
 
   test("sentiment donut is present", async ({ page }) => {
