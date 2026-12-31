@@ -8,6 +8,7 @@ const BASE_URL = process.env.BASE_URL || "http://localhost:8000";
 
 export default defineConfig({
   testDir: "./tests",
+  globalSetup: "./tests/global-setup.ts",
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
