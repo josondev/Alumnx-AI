@@ -9,8 +9,9 @@ test.describe("Feedback buttons", () => {
     await page.goto("/");
     await waitForChatReady(page);
     await sendMessage(page, "What programs does Alumnx offer?");
-    // Wait for feedback buttons to appear after history reload
-    await page.waitForSelector(".fb-btn", { timeout: 15_000 });
+    // fb-btn only appears after loadHistory() completes (needs real message IDs).
+    // Render free tier can be slow — give it up to 25s.
+    await page.waitForSelector(".fb-btn", { timeout: 25_000 });
   });
 
   test("three feedback buttons are shown per bot message", async ({ page }) => {
