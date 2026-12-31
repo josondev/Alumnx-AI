@@ -47,8 +47,8 @@ async def lifespan(app: FastAPI):
     logger.info("Database initialised.")
     # Pre-warm the FAISS vector store so the first chat isn't slow.
     try:
-        from app.services.knowledge_base import get_vector_store
-        await get_vector_store()
+        from app.services.knowledge_base import get_index
+        await get_index()
         logger.info("Knowledge base vector store ready ✓")
     except Exception as e:
         logger.warning("KB pre-warm skipped (will retry on first request): %s", e)
