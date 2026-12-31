@@ -9,13 +9,9 @@ jobs:
   verify:
     name: Verify Render deployment is healthy
     runs-on: ubuntu-latest
-    # Only run if the app URL secret is configured
-    if: ${{ vars.RENDER_APP_URL != '' || secrets.RENDER_APP_URL != '' }}
 
     steps:
       - name: Wait for Render health check
-        # Render auto-deploys on push. We just poll until the new deploy is live.
-        # Waits up to 5 minutes (30 × 10s).
         run: |
           APP_URL="${{ secrets.RENDER_APP_URL }}"
           if [ -z "$APP_URL" ]; then
@@ -26,11 +22,11 @@ jobs:
           for i in $(seq 1 30); do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$APP_URL/health" || echo "000")
             if [ "$STATUS" = "200" ]; then
-              echo "✅ App is live (attempt $i)."
+              echo "App is live (attempt $i)."
               exit 0
             fi
             echo "Attempt $i: HTTP $STATUS — waiting 10s..."
             sleep 10
           done
-          echo "❌ App did not respond within 5 minutes."
+          echo "App did not respond within 5 minutes."
           exit 1
