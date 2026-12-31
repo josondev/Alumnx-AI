@@ -84,6 +84,19 @@ async def health():
     return {"status": "ok"}
 
 
+@app.get("/api/debug-env", tags=["meta"])
+async def debug_env():
+    """Check which env vars are configured — values are masked."""
+    settings = get_settings()
+    return {
+        "gemini_api_key_set": bool(settings.gemini_api_key and not settings.gemini_api_key.startswith("your_")),
+        "alumnx_mcp_url_set": bool(settings.alumnx_mcp_url and not settings.alumnx_mcp_url.startswith("your_")),
+        "alumnx_mcp_url_prefix": settings.alumnx_mcp_url[:35] + "…" if settings.alumnx_mcp_url else "EMPTY",
+        "llm_model": settings.llm_model,
+        "embedding_model": settings.embedding_model,
+    }
+
+
 # ── Static UI ────────────────────────────────────────────────────────────────
 # Mount /static for any extra assets (images, icons, etc.)
 if STATIC_DIR.exists():
