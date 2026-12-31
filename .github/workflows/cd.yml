@@ -1,41 +1,36 @@
-name: CD — Deploy to Render
+name: CD — Verify Deployment
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:   # allow manual trigger from GitHub UI
+  workflow_dispatch:
 
 jobs:
-  deploy:
-    name: Deploy to Render
+  verify:
+    name: Verify Render deployment is healthy
     runs-on: ubuntu-latest
+    # Only run if the app URL secret is configured
+    if: ${{ vars.RENDER_APP_URL != '' || secrets.RENDER_APP_URL != '' }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Trigger Render deploy hook
-        # Only runs if the secret is set. Render also auto-deploys on push
-        # so this is a belt-and-suspenders trigger, not strictly required.
-        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
-        run: |
-          curl -s --fail -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" \
-            -o /dev/null -w "HTTP %{http_code}\n"
-
       - name: Wait for Render health check
-        if: ${{ secrets.RENDER_APP_URL != '' }}
-        # Poll /health until it returns {"status":"ok"} or timeout after 5 min.
-        env:
-          APP_URL: ${{ secrets.RENDER_APP_URL }}
+        # Render auto-deploys on push. We just poll until the new deploy is live.
+        # Waits up to 5 minutes (30 × 10s).
         run: |
-          echo "Waiting for $APP_URL/health..."
+          APP_URL="${{ secrets.RENDER_APP_URL }}"
+          if [ -z "$APP_URL" ]; then
+            echo "RENDER_APP_URL secret not set — skipping health check."
+            exit 0
+          fi
+          echo "Polling $APP_URL/health..."
           for i in $(seq 1 30); do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$APP_URL/health" || echo "000")
             if [ "$STATUS" = "200" ]; then
-              echo "App is up (attempt $i)."
+              echo "✅ App is live (attempt $i)."
               exit 0
             fi
             echo "Attempt $i: HTTP $STATUS — waiting 10s..."
             sleep 10
           done
-          echo "App did not come up in time."
+          echo "❌ App did not respond within 5 minutes."
           exit 1
