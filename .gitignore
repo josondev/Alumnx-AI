@@ -41,4 +41,4 @@ backend/tests/__pycache__/
 
 # Node (Playwright)
 node_modules/
-package-lock.json
+# package-lock.json is committed so CI can use npm ci
